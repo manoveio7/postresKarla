@@ -311,28 +311,27 @@
     .st-Listo { background: var(--listo-bg); color: var(--listo-txt); }
     .st-Entregado { background: var(--entregado-bg); color: var(--entregado-txt); }
 
-    .order-body {
-      display: flex;
-      gap: 10px;
-      align-items: flex-start;
-    }
-
-    .order-thumb {
-      width: 74px;
-      height: 74px;
-      border-radius: 12px;
-      object-fit: cover;
-      border: 1.5px solid var(--rosa-claro);
-      flex-shrink: 0;
-      cursor: pointer;
-      background: #fff0f8;
-    }
-
     .order-desc {
       margin: 0;
       font-size: 0.88rem;
       color: var(--texto);
       word-break: break-word;
+    }
+
+    .card-thumbs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .order-thumb {
+      width: 68px;
+      height: 68px;
+      border-radius: 11px;
+      object-fit: cover;
+      border: 1.5px solid var(--rosa-claro);
+      cursor: pointer;
+      background: #fff0f8;
     }
 
     .order-finance {
@@ -434,23 +433,35 @@
       gap: 10px;
     }
 
-    .preview-box {
+    .preview-grid {
       margin-top: 8px;
-      display: none;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .preview-box.has-img {
       display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
     }
 
-    .preview-box img {
-      width: 80px;
-      height: 80px;
+    .preview-item {
+      position: relative;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .preview-item img {
+      width: 78px;
+      height: 78px;
       object-fit: cover;
       border-radius: 10px;
       border: 1.5px solid var(--rosa);
+    }
+
+    .preview-actions-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 6px;
+      gap: 8px;
     }
 
     .empty-state {
@@ -464,10 +475,19 @@
 
     .lightbox-img {
       max-width: 100%;
-      max-height: 75vh;
+      max-height: 68vh;
       border-radius: 12px;
       display: block;
-      margin: 0 auto 12px;
+      margin: 0 auto 10px;
+    }
+
+    .lightbox-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
     }
   </style>
 </head>
@@ -603,12 +623,13 @@
       </div>
 
       <div class="form-group">
-        <label for="refPhotoInput">Foto de referencia del cliente</label>
-        <input type="file" id="refPhotoInput" class="form-control" accept="image/*" />
-        <div class="preview-box" id="photoPreviewBox">
-          <img id="photoPreviewImg" alt="Vista previa de referencia" />
-          <button type="button" class="btn-danger btn-sm" id="btnRemovePhoto">Quitar foto</button>
+        <label for="refPhotoInput">Fotos de referencia del cliente (podés agregar varias)</label>
+        <input type="file" id="refPhotoInput" class="form-control" accept="image/*" multiple />
+        <div class="preview-actions-top" id="photoSummaryBar" style="display:none;">
+          <span id="photoCountText" style="font-size:0.78rem; font-weight:700; color:var(--caramelo);">0 fotos</span>
+          <button type="button" class="btn-danger btn-sm" id="btnRemoveAllPhotos">Quitar todas</button>
         </div>
+        <div class="preview-grid" id="photoPreviewGrid"></div>
       </div>
 
       <div class="order-actions" style="margin-top: 14px;">
@@ -623,10 +644,15 @@
 <div class="modal-backdrop" id="lightboxModal">
   <div class="modal" style="text-align:center;">
     <div class="modal-header">
-      <h2 class="modal-title">Foto de referencia</h2>
+      <h2 class="modal-title" id="lightboxTitle">Foto de referencia</h2>
       <button type="button" class="btn-secondary btn-sm" id="btnCloseLightbox">✕</button>
     </div>
     <img id="lightboxImg" class="lightbox-img" alt="Referencia ampliada" />
+    <div class="lightbox-nav" id="lightboxNav">
+      <button type="button" class="btn-secondary btn-sm" id="btnPrevPhoto">← Anterior</button>
+      <span id="lightboxCounter" style="font-size:0.82rem; font-weight:800; color:var(--caramelo);">1 / 1</span>
+      <button type="button" class="btn-secondary btn-sm" id="btnNextPhoto">Siguiente →</button>
+    </div>
     <div class="order-actions" style="justify-content:center;">
       <a id="lightboxDownload" download="referencia-torta.jpg" class="btn-primary btn-sm" style="text-decoration:none; padding:8px 14px; border-radius:10px;">Descargar imagen</a>
     </div>
@@ -643,9 +669,21 @@
   let orders = [];
   let activeFilter = 'Todos';
   let searchQuery = '';
-  let currentPhotoData = '';
+  let currentPhotos = [];
   let dbInstance = null;
   let deferredInstallPrompt = null;
+  let lightboxList = [];
+  let lightboxIndex = 0;
+
+  function normalizePhotos(order) {
+    if (Array.isArray(order.photos)) {
+      return order.photos.filter(Boolean);
+    }
+    if (order.photo) {
+      return [order.photo];
+    }
+    return [];
+  }
 
   function setupPWA() {
     const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><circle cx="60" cy="60" r="56" fill="#ec188c"/><circle cx="60" cy="60" r="46" fill="#ffc2e3"/><path d="M40 66 L80 66 L75 90 Q60 95 45 90 Z" fill="#8c4a1c"/><path d="M38 66 Q36 52 50 48 Q52 34 64 36 Q74 38 74 50 Q84 54 82 66 Z" fill="#fff0f7"/><circle cx="72" cy="43" r="8" fill="#e6194b"/><path d="M14 58 Q60 46 106 58 L100 74 Q60 62 20 74 Z" fill="#ff70b8"/><text x="60" y="65" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-size="11.5" font-weight="900">Postres Karla</text></svg>`;
@@ -714,7 +752,8 @@
   function readFromLocalStorage() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      return raw ? JSON.parse(raw) : [];
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed.map(item => ({ ...item, photos: normalizePhotos(item) })) : [];
     } catch (e) {
       return [];
     }
@@ -740,7 +779,7 @@
         const store = tx.objectStore(STORE_NAME);
         const getAllReq = store.getAll();
         getAllReq.onsuccess = function () {
-          const idbList = getAllReq.result || [];
+          const idbList = (getAllReq.result || []).map(item => ({ ...item, photos: normalizePhotos(item) }));
           if (idbList.length > 0) {
             orders = idbList;
             saveToLocalStorage(orders);
@@ -759,14 +798,14 @@
   }
 
   function persistAll(list) {
-    orders = list;
+    orders = list.map(item => ({ ...item, photos: normalizePhotos(item) }));
     saveToLocalStorage(orders);
     if (!dbInstance) return;
     try {
       const tx = dbInstance.transaction(STORE_NAME, 'readwrite');
       const store = tx.objectStore(STORE_NAME);
       store.clear();
-      list.forEach(item => store.put(item));
+      orders.forEach(item => store.put(item));
     } catch (e) {}
   }
 
@@ -871,6 +910,13 @@
       const saldo = Math.max(0, total - sena);
       const isUrgent = o.status !== 'Entregado' && (o.deliveryDate === today || o.deliveryDate === tomorrow);
       const stClass = `st-${o.status || 'Pendiente'}`;
+      const photos = normalizePhotos(o);
+
+      const thumbsHtml = photos.length
+        ? `<div class="card-thumbs">${photos.map((src, idx) =>
+            `<img src="${src}" alt="Referencia ${idx + 1}" class="order-thumb" data-view-photo="${escapeHtml(o.id)}" data-photo-idx="${idx}" />`
+          ).join('')}</div>`
+        : '';
 
       return `
         <article class="order-card ${isUrgent ? 'urgente' : ''}">
@@ -887,10 +933,8 @@
             </button>
           </div>
 
-          <div class="order-body">
-            ${o.photo ? `<img src="${o.photo}" alt="Referencia torta" class="order-thumb" data-view-photo="${escapeHtml(o.id)}" />` : ''}
-            <p class="order-desc">${escapeHtml(o.cakeDetails)}</p>
-          </div>
+          <p class="order-desc">${escapeHtml(o.cakeDetails)}</p>
+          ${thumbsHtml}
 
           <div class="order-finance">
             <span>Total: <b>$${total.toLocaleString('es-UY')}</b> • Seña: <b>$${sena.toLocaleString('es-UY')}</b></span>
@@ -916,18 +960,32 @@
     renderOrders();
   }
 
-  function setPhotoPreview(dataUrl) {
-    currentPhotoData = dataUrl || '';
-    const box = document.getElementById('photoPreviewBox');
-    const img = document.getElementById('photoPreviewImg');
-    if (currentPhotoData) {
-      img.src = currentPhotoData;
-      box.classList.add('has-img');
-    } else {
-      img.removeAttribute('src');
-      box.classList.remove('has-img');
-      document.getElementById('refPhotoInput').value = '';
+  function renderPhotoPreviews() {
+    const grid = document.getElementById('photoPreviewGrid');
+    const summary = document.getElementById('photoSummaryBar');
+    const countText = document.getElementById('photoCountText');
+
+    if (!currentPhotos.length) {
+      grid.innerHTML = '';
+      summary.style.display = 'none';
+      return;
     }
+
+    summary.style.display = 'flex';
+    countText.textContent = `${currentPhotos.length} ${currentPhotos.length === 1 ? 'foto adjunta' : 'fotos adjuntas'}`;
+
+    grid.innerHTML = currentPhotos.map((src, idx) => `
+      <div class="preview-item">
+        <img src="${src}" alt="Vista previa ${idx + 1}" />
+        <button type="button" class="btn-danger btn-sm" data-remove-photo-idx="${idx}">Quitar</button>
+      </div>
+    `).join('');
+  }
+
+  function setPhotoList(list) {
+    currentPhotos = Array.isArray(list) ? list.filter(Boolean) : [];
+    document.getElementById('refPhotoInput').value = '';
+    renderPhotoPreviews();
   }
 
   function compressImage(file, maxSize) {
@@ -952,7 +1010,7 @@
           canvas.height = h;
           const ctx = canvas.getContext('2d');
           ctx.drawImage(img, 0, 0, w, h);
-          resolve(canvas.toDataURL('image/jpeg', 0.78));
+          resolve(canvas.toDataURL('image/jpeg', 0.75));
         };
         img.onerror = reject;
         img.src = ev.target.result;
@@ -960,6 +1018,21 @@
       reader.onerror = reject;
       reader.readAsDataURL(file);
     });
+  }
+
+  function renderLightbox() {
+    if (!lightboxList.length) return;
+    const safeIdx = ((lightboxIndex % lightboxList.length) + lightboxList.length) % lightboxList.length;
+    lightboxIndex = safeIdx;
+    const src = lightboxList[lightboxIndex];
+
+    document.getElementById('lightboxImg').src = src;
+    document.getElementById('lightboxDownload').href = src;
+    document.getElementById('lightboxDownload').download = `referencia-torta-${lightboxIndex + 1}.jpg`;
+    document.getElementById('lightboxCounter').textContent = `${lightboxIndex + 1} / ${lightboxList.length}`;
+
+    const nav = document.getElementById('lightboxNav');
+    nav.style.display = lightboxList.length > 1 ? 'flex' : 'none';
   }
 
   function openNewOrderModal() {
@@ -970,7 +1043,7 @@
     document.getElementById('totalPrice').value = '0';
     document.getElementById('depositPaid').value = '0';
     document.getElementById('orderStatus').value = 'Pendiente';
-    setPhotoPreview('');
+    setPhotoList([]);
     openModal('orderModal');
   }
 
@@ -987,7 +1060,7 @@
     document.getElementById('totalPrice').value = o.totalPrice ?? 0;
     document.getElementById('depositPaid').value = o.depositPaid ?? 0;
     document.getElementById('orderStatus').value = o.status || 'Pendiente';
-    setPhotoPreview(o.photo || '');
+    setPhotoList(normalizePhotos(o));
     openModal('orderModal');
   }
 
@@ -1018,7 +1091,25 @@
     document.getElementById('btnCloseModal').addEventListener('click', () => closeModal('orderModal'));
     document.getElementById('btnCancelModal').addEventListener('click', () => closeModal('orderModal'));
     document.getElementById('btnCloseLightbox').addEventListener('click', () => closeModal('lightboxModal'));
-    document.getElementById('btnRemovePhoto').addEventListener('click', () => setPhotoPreview(''));
+    document.getElementById('btnRemoveAllPhotos').addEventListener('click', () => setPhotoList([]));
+
+    document.getElementById('btnPrevPhoto').addEventListener('click', () => {
+      lightboxIndex--;
+      renderLightbox();
+    });
+
+    document.getElementById('btnNextPhoto').addEventListener('click', () => {
+      lightboxIndex++;
+      renderLightbox();
+    });
+
+    document.getElementById('photoPreviewGrid').addEventListener('click', function (e) {
+      const btn = e.target.closest('[data-remove-photo-idx]');
+      if (!btn) return;
+      const idx = Number(btn.dataset.removePhotoIdx);
+      currentPhotos = currentPhotos.filter((_, i) => i !== idx);
+      renderPhotoPreviews();
+    });
 
     const btnInstall = document.getElementById('btnInstallApp');
     if (btnInstall) {
@@ -1032,13 +1123,18 @@
     }
 
     document.getElementById('refPhotoInput').addEventListener('change', async function (e) {
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
       try {
-        const compressed = await compressImage(file, 800);
-        setPhotoPreview(compressed);
+        for (const file of files) {
+          const compressed = await compressImage(file, 800);
+          currentPhotos.push(compressed);
+        }
+        renderPhotoPreviews();
       } catch (err) {
-        alert('No se pudo procesar la imagen.');
+        alert('No se pudo procesar alguna de las imágenes.');
+      } finally {
+        e.target.value = '';
       }
     });
 
@@ -1055,7 +1151,8 @@
         totalPrice: Number(document.getElementById('totalPrice').value) || 0,
         depositPaid: Number(document.getElementById('depositPaid').value) || 0,
         status: document.getElementById('orderStatus').value,
-        photo: currentPhotoData || ''
+        photos: currentPhotos.slice(),
+        photo: currentPhotos[0] || ''
       };
 
       if (!record.clientName || !record.cakeDetails) return;
@@ -1133,9 +1230,11 @@
       const imgEl = e.target.closest('[data-view-photo]');
       if (imgEl) {
         const o = orders.find(item => item.id === imgEl.dataset.viewPhoto);
-        if (o && o.photo) {
-          document.getElementById('lightboxImg').src = o.photo;
-          document.getElementById('lightboxDownload').href = o.photo;
+        const photos = o ? normalizePhotos(o) : [];
+        if (photos.length) {
+          lightboxList = photos;
+          lightboxIndex = Number(imgEl.dataset.photoIdx) || 0;
+          renderLightbox();
           openModal('lightboxModal');
         }
       }
