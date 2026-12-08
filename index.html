@@ -1,0 +1,1464 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Postres Karla — Agenda de Pedidos</title>
+  <meta name="theme-color" content="#ec188c" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Postres Karla" />
+  <link id="appManifest" rel="manifest" />
+  <link id="appFavicon" rel="icon" type="image/svg+xml" />
+  <style>
+    :root {
+      --magenta: #ec188c;
+      --magenta-dark: #c40e72;
+      --rosa: #ff9ed2;
+      --rosa-claro: #ffc2e3;
+      --fondo: #fff9fc;
+      --superficie: #ffffff;
+      --caramelo: #8c4a1c;
+      --texto: #2d1424;
+      --muted: #7a5269;
+      --borde: #f5cde3;
+      --pendiente-bg: #fff3cd;
+      --pendiente-txt: #7a5200;
+      --prep-bg: #ffe0f0;
+      --prep-txt: #a60d60;
+      --listo-bg: #e0f7ec;
+      --listo-txt: #0f6b3e;
+      --entregado-bg: #eceff1;
+      --entregado-txt: #455a64;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--fondo);
+      color: var(--texto);
+      line-height: 1.45;
+      padding-bottom: 84px;
+    }
+
+    header {
+      background: linear-gradient(135deg, #ffffff 0%, #ffeef7 100%);
+      border-bottom: 2px solid var(--rosa-claro);
+      padding: 12px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .header-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 1.2rem;
+      color: var(--magenta);
+      font-weight: 800;
+      line-height: 1.1;
+    }
+
+    .brand-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #e6f9ef;
+      color: #0f6b3e;
+      border: 1px solid #b5ebd0;
+    }
+
+    .status-pill.offline {
+      background: #fff3cd;
+      color: #7a5200;
+      border-color: #ffe082;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      padding: 8px 12px;
+      transition: transform 0.08s ease, opacity 0.15s ease, background 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: var(--magenta);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--magenta-dark);
+    }
+
+    .btn-secondary {
+      background: #fff;
+      color: var(--caramelo);
+      border: 1.5px solid var(--rosa);
+    }
+
+    .btn-secondary:hover {
+      background: #fff0f8;
+    }
+
+    .btn-danger {
+      background: #ffe5ec;
+      color: #b0003a;
+    }
+
+    .btn-sm {
+      padding: 5px 9px;
+      font-size: 0.76rem;
+      border-radius: 8px;
+    }
+
+    main {
+      max-width: 960px;
+      margin: 16px auto;
+      padding: 0 14px;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    @media (min-width: 640px) {
+      .metrics {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    .metric-card {
+      background: var(--superficie);
+      border: 1.5px solid var(--borde);
+      border-radius: 14px;
+      padding: 12px;
+    }
+
+    .metric-label {
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--muted);
+      letter-spacing: 0.03em;
+    }
+
+    .metric-value {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: var(--magenta);
+      margin: 2px 0;
+    }
+
+    .metric-hint {
+      font-size: 0.75rem;
+      color: var(--caramelo);
+    }
+
+    .toolbar {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .search-input, .form-control {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1.5px solid var(--borde);
+      background: #fff;
+      color: var(--texto);
+      font-family: inherit;
+      font-size: 0.92rem;
+    }
+
+    .search-input:focus, .form-control:focus {
+      outline: none;
+      border-color: var(--magenta);
+    }
+
+    .filters {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+
+    .filter-chip {
+      background: #fff;
+      color: var(--muted);
+      border: 1.5px solid var(--borde);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.8rem;
+      white-space: nowrap;
+    }
+
+    .filter-chip.active {
+      background: var(--magenta);
+      color: #fff;
+      border-color: var(--magenta);
+    }
+
+    .orders-list {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    @media (min-width: 720px) {
+      .orders-list {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .order-card {
+      background: var(--superficie);
+      border: 1.5px solid var(--borde);
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .order-card.urgente {
+      border-color: var(--magenta);
+      box-shadow: 0 3px 12px rgba(236, 24, 140, 0.1);
+    }
+
+    .order-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .client-name {
+      margin: 0;
+      font-size: 1.02rem;
+      font-weight: 800;
+      color: var(--texto);
+    }
+
+    .order-date {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--caramelo);
+    }
+
+    .badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .st-Pendiente { background: var(--pendiente-bg); color: var(--pendiente-txt); }
+    .st-En\ preparación { background: var(--prep-bg); color: var(--prep-txt); }
+    .st-Listo { background: var(--listo-bg); color: var(--listo-txt); }
+    .st-Entregado { background: var(--entregado-bg); color: var(--entregado-txt); }
+
+    .order-desc {
+      margin: 0;
+      font-size: 0.88rem;
+      color: var(--texto);
+      word-break: break-word;
+    }
+
+    .card-thumbs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .order-thumb {
+      width: 68px;
+      height: 68px;
+      border-radius: 11px;
+      object-fit: cover;
+      border: 1.5px solid var(--rosa-claro);
+      cursor: pointer;
+      background: #fff0f8;
+    }
+
+    .order-finance {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: #fff6fb;
+      padding: 8px 10px;
+      border-radius: 10px;
+      font-size: 0.8rem;
+    }
+
+    .saldo-pendiente {
+      color: var(--magenta-dark);
+      font-weight: 800;
+    }
+
+    .saldo-ok {
+      color: #0f6b3e;
+      font-weight: 800;
+    }
+
+    .order-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .fab {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      border-radius: 999px;
+      padding: 14px 18px;
+      font-size: 0.95rem;
+      box-shadow: 0 6px 18px rgba(236, 24, 140, 0.35);
+      z-index: 25;
+    }
+
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(45, 20, 36, 0.65);
+      z-index: 50;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      overflow-y: auto;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: #fff;
+      border-radius: 18px;
+      width: 100%;
+      max-width: 520px;
+      max-height: 92vh;
+      overflow-y: auto;
+      padding: 18px;
+      border: 2px solid var(--rosa-claro);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 1.1rem;
+      color: var(--magenta);
+      font-weight: 800;
+    }
+
+    .form-group {
+      margin-bottom: 11px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--caramelo);
+      margin-bottom: 4px;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .preview-grid {
+      margin-top: 8px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .preview-item {
+      position: relative;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .preview-item img {
+      width: 78px;
+      height: 78px;
+      object-fit: cover;
+      border-radius: 10px;
+      border: 1.5px solid var(--rosa);
+    }
+
+    .preview-actions-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 6px;
+      gap: 8px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 16px;
+      background: #fff;
+      border-radius: 16px;
+      border: 1.5px dashed var(--rosa);
+      color: var(--muted);
+    }
+
+    .zoom-stage {
+      width: 100%;
+      height: 56vh;
+      min-height: 260px;
+      background: #1b0b14;
+      border-radius: 14px;
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+      margin-bottom: 10px;
+    }
+
+    .lightbox-img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      user-select: none;
+      -webkit-user-drag: none;
+      transform-origin: center center;
+      will-change: transform;
+    }
+
+    .zoom-controls {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .lightbox-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <svg width="46" height="46" viewBox="0 0 120 120" aria-label="Logo Postres Karla">
+        <circle cx="60" cy="60" r="52" fill="#ec188c" stroke="#ff9ed2" stroke-width="4" stroke-dasharray="6 4"/>
+        <circle cx="60" cy="60" r="44" fill="#ffc2e3" stroke="#ffffff" stroke-width="2" stroke-dasharray="2 4"/>
+        <path d="M40 66 L80 66 L75 90 Q60 95 45 90 Z" fill="#8c4a1c"/>
+        <path d="M48 66 L52 91 M60 66 L60 93 M72 66 L68 91" stroke="#d9822b" stroke-width="4"/>
+        <path d="M38 66 Q36 52 50 48 Q52 34 64 36 Q74 38 74 50 Q84 54 82 66 Z" fill="#fff0f7"/>
+        <circle cx="72" cy="43" r="8" fill="#e6194b"/>
+        <path d="M72 35 Q76 26 82 27" stroke="#2e7d32" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <path d="M14 58 Q60 46 106 58 L100 74 Q60 62 20 74 Z" fill="#ff70b8" stroke="#ffffff" stroke-width="2"/>
+        <text x="60" y="65" text-anchor="middle" fill="#ffffff" font-size="11.5" font-weight="900">Postres Karla</text>
+        <text x="60" y="103" text-anchor="middle" fill="#ffe082" font-size="9.5" font-weight="800">094108069</text>
+      </svg>
+      <div>
+        <h1 class="brand-title">Postres Karla</h1>
+        <div class="brand-sub">Agenda de pedidos • Tel. 094 108 069</div>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <span id="connStatus" class="status-pill">● En línea</span>
+      <button type="button" class="btn-primary btn-sm" id="btnInstallApp" style="display:none;">Instalar App</button>
+      <button type="button" class="btn-secondary btn-sm" id="btnExport">Exportar JSON</button>
+      <button type="button" class="btn-secondary btn-sm" id="btnImportTrigger">Importar JSON</button>
+      <input type="file" id="importFileInput" accept="application/json,.json" hidden />
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="metrics">
+    <div class="metric-card">
+      <div class="metric-label">Activos</div>
+      <div class="metric-value" id="mActivos">0</div>
+      <div class="metric-hint">Por entregar</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Próximos</div>
+      <div class="metric-value" id="mProximos">0</div>
+      <div class="metric-hint">Hoy y mañana</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Por cobrar</div>
+      <div class="metric-value" id="mPorCobrar">$0</div>
+      <div class="metric-hint">Saldo pendiente</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Total pedidos</div>
+      <div class="metric-value" id="mTotal">$0</div>
+      <div class="metric-hint">Monto acumulado</div>
+    </div>
+  </section>
+
+  <section class="toolbar">
+    <input type="search" id="searchInput" class="search-input" placeholder="Buscar por cliente, torta, sabor o teléfono..." />
+    <div class="filters" id="filterBar">
+      <button type="button" class="filter-chip active" data-filter="Todos">Todos</button>
+      <button type="button" class="filter-chip" data-filter="Hoy">Hoy</button>
+      <button type="button" class="filter-chip" data-filter="Pendiente">Pendiente</button>
+      <button type="button" class="filter-chip" data-filter="En preparación">En preparación</button>
+      <button type="button" class="filter-chip" data-filter="Listo">Listo</button>
+      <button type="button" class="filter-chip" data-filter="Entregado">Entregado</button>
+    </div>
+  </section>
+
+  <section id="ordersContainer" class="orders-list"></section>
+</main>
+
+<button type="button" class="btn-primary fab" id="btnOpenNew">+ Nuevo Pedido</button>
+
+<!-- Modal Nuevo / Editar Pedido -->
+<div class="modal-backdrop" id="orderModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 class="modal-title" id="modalTitle">Nuevo Pedido</h2>
+      <button type="button" class="btn-secondary btn-sm" id="btnCloseModal">✕</button>
+    </div>
+    <form id="orderForm">
+      <input type="hidden" id="orderId" />
+      <div class="form-row">
+        <div class="form-group">
+          <label for="clientName">Cliente *</label>
+          <input type="text" id="clientName" class="form-control" required placeholder="Ej. Mariana Pérez" />
+        </div>
+        <div class="form-group">
+          <label for="clientPhone">WhatsApp / Teléfono</label>
+          <input type="tel" id="clientPhone" class="form-control" placeholder="099 123 456" />
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="deliveryDate">Fecha de entrega *</label>
+          <input type="date" id="deliveryDate" class="form-control" required />
+        </div>
+        <div class="form-group">
+          <label for="deliveryTime">Hora</label>
+          <input type="time" id="deliveryTime" class="form-control" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="cakeDetails">Detalle de torta / pedido *</label>
+        <textarea id="cakeDetails" class="form-control" rows="3" required placeholder="Ej. Torta 2 kg vainilla y dulce de leche, temática mariposas..."></textarea>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="totalPrice">Total ($)</label>
+          <input type="number" id="totalPrice" class="form-control" min="0" step="1" value="0" />
+        </div>
+        <div class="form-group">
+          <label for="depositPaid">Seña / Adelanto ($)</label>
+          <input type="number" id="depositPaid" class="form-control" min="0" step="1" value="0" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="orderStatus">Estado</label>
+        <select id="orderStatus" class="form-control">
+          <option value="Pendiente">Pendiente</option>
+          <option value="En preparación">En preparación</option>
+          <option value="Listo">Listo</option>
+          <option value="Entregado">Entregado</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="refPhotoInput">Fotos de referencia del cliente (podés agregar varias)</label>
+        <input type="file" id="refPhotoInput" class="form-control" accept="image/*" multiple />
+        <div class="preview-actions-top" id="photoSummaryBar" style="display:none;">
+          <span id="photoCountText" style="font-size:0.78rem; font-weight:700; color:var(--caramelo);">0 fotos</span>
+          <button type="button" class="btn-danger btn-sm" id="btnRemoveAllPhotos">Quitar todas</button>
+        </div>
+        <div class="preview-grid" id="photoPreviewGrid"></div>
+      </div>
+
+      <div class="order-actions" style="margin-top: 14px;">
+        <button type="button" class="btn-secondary" id="btnCancelModal">Cancelar</button>
+        <button type="submit" class="btn-primary">Guardar Pedido</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Lightbox Foto con Zoom -->
+<div class="modal-backdrop" id="lightboxModal">
+  <div class="modal" style="text-align:center;">
+    <div class="modal-header">
+      <h2 class="modal-title" id="lightboxTitle">Foto de referencia</h2>
+      <button type="button" class="btn-secondary btn-sm" id="btnCloseLightbox">✕</button>
+    </div>
+
+    <div class="zoom-stage" id="zoomStage">
+      <img id="lightboxImg" class="lightbox-img" alt="Referencia ampliada" />
+    </div>
+
+    <div class="zoom-controls">
+      <button type="button" class="btn-secondary btn-sm" id="btnZoomOut">− Alejar</button>
+      <span id="zoomLabel" style="font-size:0.8rem; font-weight:800; color:var(--caramelo); min-width:44px;">100%</span>
+      <button type="button" class="btn-secondary btn-sm" id="btnZoomIn">+ Acercar</button>
+      <button type="button" class="btn-secondary btn-sm" id="btnZoomReset">1x</button>
+    </div>
+
+    <div class="lightbox-nav" id="lightboxNav">
+      <button type="button" class="btn-secondary btn-sm" id="btnPrevPhoto">← Anterior</button>
+      <span id="lightboxCounter" style="font-size:0.82rem; font-weight:800; color:var(--caramelo);">1 / 1</span>
+      <button type="button" class="btn-secondary btn-sm" id="btnNextPhoto">Siguiente →</button>
+    </div>
+
+    <div class="order-actions" style="justify-content:center;">
+      <a id="lightboxDownload" download="referencia-torta.jpg" class="btn-primary btn-sm" style="text-decoration:none; padding:8px 14px; border-radius:10px;">Descargar imagen</a>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const STORAGE_KEY = 'postres_karla_pedidos_v1';
+  const DB_NAME = 'PostresKarlaDB';
+  const STORE_NAME = 'pedidos';
+  const ESTADOS = ['Pendiente', 'En preparación', 'Listo', 'Entregado'];
+
+  let orders = [];
+  let activeFilter = 'Todos';
+  let searchQuery = '';
+  let currentPhotos = [];
+  let dbInstance = null;
+  let deferredInstallPrompt = null;
+
+  let lightboxList = [];
+  let lightboxIndex = 0;
+
+  let zoomScale = 1;
+  let panX = 0;
+  let panY = 0;
+  let isDragging = false;
+  let dragStartX = 0;
+  let dragStartY = 0;
+  let pinchStartDist = 0;
+  let pinchStartScale = 1;
+  let lastTapTime = 0;
+
+  function normalizePhotos(order) {
+    if (!order || typeof order !== 'object') return [];
+    if (Array.isArray(order.photos)) {
+      return order.photos.filter(Boolean);
+    }
+    if (order.photo) {
+      return [order.photo];
+    }
+    return [];
+  }
+
+  function applyZoomTransform() {
+    const img = document.getElementById('lightboxImg');
+    const label = document.getElementById('zoomLabel');
+    if (zoomScale <= 1) {
+      zoomScale = 1;
+      panX = 0;
+      panY = 0;
+    } else {
+      const maxPan = (zoomScale - 1) * 160;
+      panX = Math.max(-maxPan, Math.min(maxPan, panX));
+      panY = Math.max(-maxPan, Math.min(maxPan, panY));
+    }
+    if (img) {
+      img.style.transform = `translate(${panX}px, ${panY}px) scale(${zoomScale})`;
+    }
+    if (label) {
+      label.textContent = `${Math.round(zoomScale * 100)}%`;
+    }
+  }
+
+  function resetZoom() {
+    zoomScale = 1;
+    panX = 0;
+    panY = 0;
+    applyZoomTransform();
+  }
+
+  function setZoom(nextScale) {
+    zoomScale = Math.max(1, Math.min(4, Number(nextScale) || 1));
+    applyZoomTransform();
+  }
+
+  function setupPWA() {
+    const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><circle cx="60" cy="60" r="56" fill="#ec188c"/><circle cx="60" cy="60" r="46" fill="#ffc2e3"/><path d="M40 66 L80 66 L75 90 Q60 95 45 90 Z" fill="#8c4a1c"/><path d="M38 66 Q36 52 50 48 Q52 34 64 36 Q74 38 74 50 Q84 54 82 66 Z" fill="#fff0f7"/><circle cx="72" cy="43" r="8" fill="#e6194b"/><path d="M14 58 Q60 46 106 58 L100 74 Q60 62 20 74 Z" fill="#ff70b8"/><text x="60" y="65" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-size="11.5" font-weight="900">Postres Karla</text></svg>`;
+    const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg);
+
+    const fav = document.getElementById('appFavicon');
+    if (fav) fav.href = iconUrl;
+
+    const manifestObj = {
+      name: 'Postres Karla — Agenda de Pedidos',
+      short_name: 'Postres Karla',
+      description: 'Agenda de pedidos de repostería artesanal sin conexión',
+      start_url: './',
+      scope: './',
+      display: 'standalone',
+      background_color: '#fff9fc',
+      theme_color: '#ec188c',
+      icons: [
+        { src: iconUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
+        { src: iconUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+      ]
+    };
+
+    const manifestEl = document.getElementById('appManifest');
+    if (manifestEl) {
+      manifestEl.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifestObj));
+    }
+
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      const btn = document.getElementById('btnInstallApp');
+      if (btn) btn.style.display = 'inline-flex';
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      const btn = document.getElementById('btnInstallApp');
+      if (btn) btn.style.display = 'none';
+    });
+  }
+
+  function openModal(id) {
+    const el = document.getElementById(id);
+    if (el) el.classList.add('open');
+  }
+
+  function closeModal(id) {
+    const el = document.getElementById(id);
+    if (el) el.classList.remove('open');
+  }
+
+  window.openModal = openModal;
+  window.closeModal = closeModal;
+
+  function saveToLocalStorage(list) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+    } catch (e) {}
+  }
+
+  function readFromLocalStorage() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed.map(item => ({ ...item, photos: normalizePhotos(item) })) : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function initStorageAndLoad() {
+    orders = readFromLocalStorage();
+    renderAll();
+
+    if (!('indexedDB' in window)) return;
+
+    try {
+      const req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = function (ev) {
+        const db = ev.target.result;
+        if (!db.objectStoreNames.contains(STORE_NAME)) {
+          db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+        }
+      };
+      req.onsuccess = function (ev) {
+        dbInstance = ev.target.result;
+        const tx = dbInstance.transaction(STORE_NAME, 'readonly');
+        const store = tx.objectStore(STORE_NAME);
+        const getAllReq = store.getAll();
+        getAllReq.onsuccess = function () {
+          const idbList = (getAllReq.result || []).map(item => ({ ...item, photos: normalizePhotos(item) }));
+          if (idbList.length > 0) {
+            orders = idbList;
+            saveToLocalStorage(orders);
+            renderAll();
+          } else if (orders.length > 0) {
+            persistAll(orders);
+          }
+        };
+      };
+      req.onerror = function () {
+        dbInstance = null;
+      };
+    } catch (e) {
+      dbInstance = null;
+    }
+  }
+
+  function persistAll(list) {
+    orders = list.map(item => ({ ...item, photos: normalizePhotos(item) }));
+    saveToLocalStorage(orders);
+    if (!dbInstance) return;
+    try {
+      const tx = dbInstance.transaction(STORE_NAME, 'readwrite');
+      const store = tx.objectStore(STORE_NAME);
+      store.clear();
+      orders.forEach(item => store.put(item));
+    } catch (e) {}
+  }
+
+  function getTodayISO() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+
+  function getTomorrowISO() {
+    const t = new Date();
+    t.setDate(t.getDate() + 1);
+    const y = t.getFullYear();
+    const m = String(t.getMonth() + 1).padStart(2, '0');
+    const d = String(t.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+
+  function formatDateLabel(dateStr) {
+    if (!dateStr) return 'Sin fecha';
+    const today = getTodayISO();
+    const tomorrow = getTomorrowISO();
+    const parts = dateStr.split('-');
+    const formatted = parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : dateStr;
+    if (dateStr === today) return `Hoy (${formatted})`;
+    if (dateStr === tomorrow) return `Mañana (${formatted})`;
+    return formatted;
+  }
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function updateMetrics() {
+    const today = getTodayISO();
+    const tomorrow = getTomorrowISO();
+
+    let activos = 0;
+    let proximos = 0;
+    let porCobrar = 0;
+    let totalMonto = 0;
+
+    orders.forEach(o => {
+      const total = Number(o.totalPrice) || 0;
+      const sena = Number(o.depositPaid) || 0;
+      const saldo = Math.max(0, total - sena);
+      totalMonto += total;
+
+      if (o.status !== 'Entregado') {
+        activos++;
+        porCobrar += saldo;
+        if (o.deliveryDate === today || o.deliveryDate === tomorrow) {
+          proximos++;
+        }
+      }
+    });
+
+    document.getElementById('mActivos').textContent = activos;
+    document.getElementById('mProximos').textContent = proximos;
+    document.getElementById('mPorCobrar').textContent = `$${porCobrar.toLocaleString('es-UY')}`;
+    document.getElementById('mTotal').textContent = `$${totalMonto.toLocaleString('es-UY')}`;
+  }
+
+  function renderOrders() {
+    const container = document.getElementById('ordersContainer');
+    const today = getTodayISO();
+    const tomorrow = getTomorrowISO();
+    const q = searchQuery.trim().toLowerCase();
+
+    const filtered = orders
+      .filter(o => {
+        if (activeFilter === 'Hoy' && o.deliveryDate !== today) return false;
+        if (activeFilter !== 'Todos' && activeFilter !== 'Hoy' && o.status !== activeFilter) return false;
+        if (!q) return true;
+        const haystack = `${o.clientName || ''} ${o.clientPhone || ''} ${o.cakeDetails || ''}`.toLowerCase();
+        return haystack.includes(q);
+      })
+      .sort((a, b) => {
+        const dtA = `${a.deliveryDate || '9999-99-99'} ${a.deliveryTime || '23:59'}`;
+        const dtB = `${b.deliveryDate || '9999-99-99'} ${b.deliveryTime || '23:59'}`;
+        return dtA.localeCompare(dtB);
+      });
+
+    if (filtered.length === 0) {
+      container.innerHTML = `
+        <div class="empty-state" style="grid-column: 1 / -1;">
+          <strong>No hay pedidos para mostrar</strong><br/>
+          Tocá <b>+ Nuevo Pedido</b> para agendar una torta o cambiá el filtro.
+        </div>`;
+      return;
+    }
+
+    container.innerHTML = filtered.map(o => {
+      const total = Number(o.totalPrice) || 0;
+      const sena = Number(o.depositPaid) || 0;
+      const saldo = Math.max(0, total - sena);
+      const isUrgent = o.status !== 'Entregado' && (o.deliveryDate === today || o.deliveryDate === tomorrow);
+      const stClass = `st-${o.status || 'Pendiente'}`;
+      const photos = normalizePhotos(o);
+
+      const thumbsHtml = photos.length
+        ? `<div class="card-thumbs">${photos.map((src, idx) =>
+            `<img src="${src}" alt="Referencia ${idx + 1}" class="order-thumb" data-view-photo="${escapeHtml(o.id)}" data-photo-idx="${idx}" />`
+          ).join('')}</div>`
+        : '';
+
+      return `
+        <article class="order-card ${isUrgent ? 'urgente' : ''}">
+          <div class="order-top">
+            <div>
+              <h3 class="client-name">${escapeHtml(o.clientName)}</h3>
+              <div class="order-date">
+                ${escapeHtml(formatDateLabel(o.deliveryDate))}${o.deliveryTime ? ` • ${escapeHtml(o.deliveryTime)}` : ''}
+                ${o.clientPhone ? ` • ${escapeHtml(o.clientPhone)}` : ''}
+              </div>
+            </div>
+            <button type="button" class="badge ${stClass}" data-cycle-status="${escapeHtml(o.id)}" title="Cambiar estado">
+              ${escapeHtml(o.status)}
+            </button>
+          </div>
+
+          <p class="order-desc">${escapeHtml(o.cakeDetails)}</p>
+          ${thumbsHtml}
+
+          <div class="order-finance">
+            <span>Total: <b>$${total.toLocaleString('es-UY')}</b> • Seña: <b>$${sena.toLocaleString('es-UY')}</b></span>
+            ${saldo > 0
+              ? `<span class="saldo-pendiente">Falta: $${saldo.toLocaleString('es-UY')}</span>`
+              : `<span class="saldo-ok">Pagado</span>`
+            }
+          </div>
+
+          <div class="order-actions">
+            ${saldo > 0 ? `<button type="button" class="btn-secondary btn-sm" data-pay-full="${escapeHtml(o.id)}">Saldar</button>` : ''}
+            <button type="button" class="btn-secondary btn-sm" data-wa="${escapeHtml(o.id)}">WhatsApp</button>
+            <button type="button" class="btn-secondary btn-sm" data-edit="${escapeHtml(o.id)}">Editar</button>
+            <button type="button" class="btn-danger btn-sm" data-delete="${escapeHtml(o.id)}">Borrar</button>
+          </div>
+        </article>
+      `;
+    }).join('');
+  }
+
+  function renderAll() {
+    updateMetrics();
+    renderOrders();
+  }
+
+  function renderPhotoPreviews() {
+    const grid = document.getElementById('photoPreviewGrid');
+    const summary = document.getElementById('photoSummaryBar');
+    const countText = document.getElementById('photoCountText');
+
+    if (!currentPhotos.length) {
+      grid.innerHTML = '';
+      summary.style.display = 'none';
+      return;
+    }
+
+    summary.style.display = 'flex';
+    countText.textContent = `${currentPhotos.length} ${currentPhotos.length === 1 ? 'foto adjunta' : 'fotos adjuntas'}`;
+
+    grid.innerHTML = currentPhotos.map((src, idx) => `
+      <div class="preview-item">
+        <img src="${src}" alt="Vista previa ${idx + 1}" />
+        <button type="button" class="btn-danger btn-sm" data-remove-photo-idx="${idx}">Quitar</button>
+      </div>
+    `).join('');
+  }
+
+  function setPhotoList(list) {
+    currentPhotos = Array.isArray(list) ? list.filter(Boolean) : [];
+    document.getElementById('refPhotoInput').value = '';
+    renderPhotoPreviews();
+  }
+
+  function compressImage(file, maxSize) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = function (ev) {
+        const img = new Image();
+        img.onload = function () {
+          let w = img.width;
+          let h = img.height;
+          if (w > maxSize || h > maxSize) {
+            if (w >= h) {
+              h = Math.round((h * maxSize) / w);
+              w = maxSize;
+            } else {
+              w = Math.round((w * maxSize) / h);
+              h = maxSize;
+            }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          resolve(canvas.toDataURL('image/jpeg', 0.78));
+        };
+        img.onerror = reject;
+        img.src = ev.target.result;
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function renderLightbox() {
+    if (!lightboxList.length) return;
+    const safeIdx = ((lightboxIndex % lightboxList.length) + lightboxList.length) % lightboxList.length;
+    lightboxIndex = safeIdx;
+    const src = lightboxList[lightboxIndex];
+
+    resetZoom();
+    const img = document.getElementById('lightboxImg');
+    img.src = src;
+    document.getElementById('lightboxDownload').href = src;
+    document.getElementById('lightboxDownload').download = `referencia-torta-${lightboxIndex + 1}.jpg`;
+    document.getElementById('lightboxCounter').textContent = `${lightboxIndex + 1} / ${lightboxList.length}`;
+
+    const nav = document.getElementById('lightboxNav');
+    nav.style.display = lightboxList.length > 1 ? 'flex' : 'none';
+  }
+
+  function openLightboxWithPhotos(photos, startIndex) {
+    if (!Array.isArray(photos) || !photos.length) return;
+    lightboxList = photos.slice();
+    lightboxIndex = Number(startIndex) || 0;
+    openModal('lightboxModal');
+    renderLightbox();
+  }
+
+  function bindZoomEvents() {
+    const stage = document.getElementById('zoomStage');
+    const img = document.getElementById('lightboxImg');
+
+    document.getElementById('btnZoomIn').addEventListener('click', () => setZoom(zoomScale + 0.5));
+    document.getElementById('btnZoomOut').addEventListener('click', () => setZoom(zoomScale - 0.5));
+    document.getElementById('btnZoomReset').addEventListener('click', () => resetZoom());
+
+    stage.addEventListener('wheel', function (e) {
+      e.preventDefault();
+      const delta = e.deltaY < 0 ? 0.3 : -0.3;
+      setZoom(zoomScale + delta);
+    }, { passive: false });
+
+    function getTouchDist(t1, t2) {
+      const dx = t1.clientX - t2.clientX;
+      const dy = t1.clientY - t2.clientY;
+      return Math.hypot(dx, dy);
+    }
+
+    stage.addEventListener('touchstart', function (e) {
+      if (e.touches.length === 2) {
+        isDragging = false;
+        pinchStartDist = getTouchDist(e.touches[0], e.touches[1]);
+        pinchStartScale = zoomScale;
+      } else if (e.touches.length === 1) {
+        const now = Date.now();
+        if (now - lastTapTime < 280) {
+          if (zoomScale > 1) {
+            resetZoom();
+          } else {
+            setZoom(2.2);
+          }
+          lastTapTime = 0;
+          return;
+        }
+        lastTapTime = now;
+
+        if (zoomScale > 1) {
+          isDragging = true;
+          dragStartX = e.touches[0].clientX - panX;
+          dragStartY = e.touches[0].clientY - panY;
+        }
+      }
+    }, { passive: true });
+
+    stage.addEventListener('touchmove', function (e) {
+      if (e.touches.length === 2 && pinchStartDist > 0) {
+        e.preventDefault();
+        const dist = getTouchDist(e.touches[0], e.touches[1]);
+        const nextScale = pinchStartScale * (dist / pinchStartDist);
+        setZoom(nextScale);
+      } else if (e.touches.length === 1 && isDragging && zoomScale > 1) {
+        e.preventDefault();
+        panX = e.touches[0].clientX - dragStartX;
+        panY = e.touches[0].clientY - dragStartY;
+        applyZoomTransform();
+      }
+    }, { passive: false });
+
+    stage.addEventListener('touchend', function (e) {
+      if (e.touches.length < 2) {
+        pinchStartDist = 0;
+      }
+      if (e.touches.length === 0) {
+        isDragging = false;
+      }
+    });
+
+    img.addEventListener('dblclick', function () {
+      if (zoomScale > 1) resetZoom();
+      else setZoom(2.2);
+    });
+  }
+
+  function openNewOrderModal() {
+    document.getElementById('modalTitle').textContent = 'Nuevo Pedido';
+    document.getElementById('orderForm').reset();
+    document.getElementById('orderId').value = '';
+    document.getElementById('deliveryDate').value = getTodayISO();
+    document.getElementById('totalPrice').value = '0';
+    document.getElementById('depositPaid').value = '0';
+    document.getElementById('orderStatus').value = 'Pendiente';
+    setPhotoList([]);
+    openModal('orderModal');
+  }
+
+  function openEditOrderModal(id) {
+    const o = orders.find(item => String(item.id) === String(id));
+    if (!o) return;
+    document.getElementById('modalTitle').textContent = 'Editar Pedido';
+    document.getElementById('orderId').value = o.id;
+    document.getElementById('clientName').value = o.clientName || '';
+    document.getElementById('clientPhone').value = o.clientPhone || '';
+    document.getElementById('deliveryDate').value = o.deliveryDate || '';
+    document.getElementById('deliveryTime').value = o.deliveryTime || '';
+    document.getElementById('cakeDetails').value = o.cakeDetails || '';
+    document.getElementById('totalPrice').value = o.totalPrice ?? 0;
+    document.getElementById('depositPaid').value = o.depositPaid ?? 0;
+    document.getElementById('orderStatus').value = o.status || 'Pendiente';
+    setPhotoList(normalizePhotos(o));
+    openModal('orderModal');
+  }
+
+  function sendWhatsApp(id) {
+    const o = orders.find(item => String(item.id) === String(id));
+    if (!o) return;
+    const total = Number(o.totalPrice) || 0;
+    const sena = Number(o.depositPaid) || 0;
+    const saldo = Math.max(0, total - sena);
+
+    const lines = [
+      `Hola ${o.clientName}! Te escribimos de *Postres Karla* (094 108 069).`,
+      `Detalle de tu pedido: ${o.cakeDetails}`,
+      `Fecha de entrega: ${formatDateLabel(o.deliveryDate)}${o.deliveryTime ? ` a las ${o.deliveryTime}` : ''}.`
+    ];
+    if (total > 0) {
+      lines.push(`Total: $${total} | Seña: $${sena} | Saldo: $${saldo}`);
+    }
+
+    const text = encodeURIComponent(lines.join('\n'));
+    const cleanPhone = String(o.clientPhone || '').replace(/\D+/g, '');
+    const url = cleanPhone ? `https://wa.me/${cleanPhone}?text=${text}` : `https://wa.me/?text=${text}`;
+    window.open(url, '_blank', 'noopener,noreferrer');
+  }
+
+  function bindEvents() {
+    document.getElementById('btnOpenNew').addEventListener('click', openNewOrderModal);
+    document.getElementById('btnCloseModal').addEventListener('click', () => closeModal('orderModal'));
+    document.getElementById('btnCancelModal').addEventListener('click', () => closeModal('orderModal'));
+    document.getElementById('btnCloseLightbox').addEventListener('click', () => {
+      resetZoom();
+      closeModal('lightboxModal');
+    });
+    document.getElementById('btnRemoveAllPhotos').addEventListener('click', () => setPhotoList([]));
+
+    document.getElementById('btnPrevPhoto').addEventListener('click', () => {
+      lightboxIndex--;
+      renderLightbox();
+    });
+
+    document.getElementById('btnNextPhoto').addEventListener('click', () => {
+      lightboxIndex++;
+      renderLightbox();
+    });
+
+    document.getElementById('photoPreviewGrid').addEventListener('click', function (e) {
+      const btn = e.target.closest('[data-remove-photo-idx]');
+      if (!btn) return;
+      const idx = Number(btn.dataset.removePhotoIdx);
+      currentPhotos = currentPhotos.filter((_, i) => i !== idx);
+      renderPhotoPreviews();
+    });
+
+    const btnInstall = document.getElementById('btnInstallApp');
+    if (btnInstall) {
+      btnInstall.addEventListener('click', async () => {
+        if (!deferredInstallPrompt) return;
+        deferredInstallPrompt.prompt();
+        await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        btnInstall.style.display = 'none';
+      });
+    }
+
+    document.getElementById('refPhotoInput').addEventListener('change', async function (e) {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      try {
+        for (const file of files) {
+          const compressed = await compressImage(file, 900);
+          currentPhotos.push(compressed);
+        }
+        renderPhotoPreviews();
+      } catch (err) {
+        alert('No se pudo procesar alguna de las imágenes.');
+      } finally {
+        e.target.value = '';
+      }
+    });
+
+    document.getElementById('orderForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      const existingId = document.getElementById('orderId').value;
+      const record = {
+        id: existingId || `ped_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        clientName: document.getElementById('clientName').value.trim(),
+        clientPhone: document.getElementById('clientPhone').value.trim(),
+        deliveryDate: document.getElementById('deliveryDate').value,
+        deliveryTime: document.getElementById('deliveryTime').value,
+        cakeDetails: document.getElementById('cakeDetails').value.trim(),
+        totalPrice: Number(document.getElementById('totalPrice').value) || 0,
+        depositPaid: Number(document.getElementById('depositPaid').value) || 0,
+        status: document.getElementById('orderStatus').value,
+        photos: currentPhotos.slice(),
+        photo: currentPhotos[0] || ''
+      };
+
+      if (!record.clientName || !record.cakeDetails) return;
+
+      const idx = orders.findIndex(item => String(item.id) === String(record.id));
+      const nextList = idx >= 0
+        ? orders.map((item, i) => (i === idx ? record : item))
+        : [record, ...orders];
+
+      persistAll(nextList);
+      renderAll();
+      closeModal('orderModal');
+    });
+
+    document.getElementById('searchInput').addEventListener('input', function (e) {
+      searchQuery = e.target.value || '';
+      renderOrders();
+    });
+
+    document.getElementById('filterBar').addEventListener('click', function (e) {
+      const btn = e.target.closest('.filter-chip');
+      if (!btn) return;
+      activeFilter = btn.dataset.filter;
+      document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+      btn.classList.add('active');
+      renderOrders();
+    });
+
+    document.getElementById('ordersContainer').addEventListener('click', function (e) {
+      const cycleBtn = e.target.closest('[data-cycle-status]');
+      if (cycleBtn) {
+        const id = cycleBtn.dataset.cycleStatus;
+        const nextList = orders.map(o => {
+          if (String(o.id) !== String(id)) return o;
+          const pos = ESTADOS.indexOf(o.status);
+          const nextStatus = ESTADOS[(pos + 1) % ESTADOS.length];
+          return { ...o, status: nextStatus };
+        });
+        persistAll(nextList);
+        renderAll();
+        return;
+      }
+
+      const payBtn = e.target.closest('[data-pay-full]');
+      if (payBtn) {
+        const id = payBtn.dataset.payFull;
+        const nextList = orders.map(o => String(o.id) === String(id) ? { ...o, depositPaid: Number(o.totalPrice) || 0 } : o);
+        persistAll(nextList);
+        renderAll();
+        return;
+      }
+
+      const editBtn = e.target.closest('[data-edit]');
+      if (editBtn) {
+        openEditOrderModal(editBtn.dataset.edit);
+        return;
+      }
+
+      const waBtn = e.target.closest('[data-wa]');
+      if (waBtn) {
+        sendWhatsApp(waBtn.dataset.wa);
+        return;
+      }
+
+      const delBtn = e.target.closest('[data-delete]');
+      if (delBtn) {
+        const id = delBtn.dataset.delete;
+        if (confirm('¿Eliminar este pedido?')) {
+          persistAll(orders.filter(o => String(o.id) !== String(id)));
+          renderAll();
+        }
+        return;
+      }
+
+      const imgEl = e.target.closest('[data-view-photo]');
+      if (imgEl) {
+        const o = orders.find(item => String(item.id) === String(imgEl.dataset.viewPhoto));
+        const photos = o ? normalizePhotos(o) : [];
+        if (photos.length) {
+          openLightboxWithPhotos(photos, Number(imgEl.dataset.photoIdx) || 0);
+        }
+      }
+    });
+
+    document.getElementById('btnExport').addEventListener('click', function () {
+      const blob = new Blob([JSON.stringify(orders, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `postres-karla-pedidos-${getTodayISO()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    const importInput = document.getElementById('importFileInput');
+    document.getElementById('btnImportTrigger').addEventListener('click', () => importInput.click());
+    importInput.addEventListener('change', function (e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (ev) {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (!Array.isArray(parsed)) throw new Error('Formato inválido');
+          persistAll(parsed);
+          renderAll();
+          alert('Pedidos importados correctamente.');
+        } catch (err) {
+          alert('El archivo JSON no tiene un formato válido.');
+        }
+        importInput.value = '';
+      };
+      reader.readAsText(file);
+    });
+
+    function updateConnBadge() {
+      const badge = document.getElementById('connStatus');
+      if (navigator.onLine) {
+        badge.textContent = '● En línea';
+        badge.classList.remove('offline');
+      } else {
+        badge.textContent = '● Sin conexión';
+        badge.classList.add('offline');
+      }
+    }
+
+    window.addEventListener('online', updateConnBadge);
+    window.addEventListener('offline', updateConnBadge);
+    updateConnBadge();
+    bindZoomEvents();
+  }
+
+  setupPWA();
+  bindEvents();
+  initStorageAndLoad();
+})();
+</script>
+</body>
+</html>
